@@ -310,6 +310,28 @@ test("a caret in a block reaches the overlay in window pixels, and so does typin
   ]);
 });
 
+test("a block's caret scrolled out of the note is not drawn over what is outside it", async () => {
+  const dom = fakeDom();
+  const host = new PluginHost({ notice() {} } as unknown as HostAdapter);
+  void host.load(parseManifest({ id: "fx", name: "FX", version: "1", permissions: ["editor.caret", "editor.blocks"] }), "");
+  const main = dom.frames[0]!;
+  dom.from(main, { k: "boot" });
+  dom.from(main, { k: "ready" });
+  dom.from(main, { k: "call", n: 1, method: "blocks.register", args: ["table"] });
+  dom.from(main, { k: "call", n: 2, method: "caret.overlay", args: [] });
+  await new Promise((r) => setTimeout(r, 0));
+  const note = { getBoundingClientRect: () => ({ top: 72, bottom: 800 }) };
+  host.mountBlock("table", { append() {}, classList: { remove() {} }, closest: () => note } as unknown as HTMLElement, "", { save() {}, remove() {}, edit() {} });
+  const block = dom.frames.at(-1)!;
+  dom.from(block, { k: "boot" });
+  for (const top of [200, 20, 900]) {
+    block.getBoundingClientRect = () => ({ left: 100, top });
+    dom.from(block, { k: "block-caret", event: { type: "move", caret: at(10, 5), selecting: false, scroll: true } });
+  }
+  const drawn = dom.frames[1]!.contentWindow.posted.filter((m: any) => m.k === "caret").map((m: any) => m.event.caret);
+  assert.deepEqual(drawn, [at(110, 205), null, null]);
+});
+
 test("whoever has the caret wins: a late 'no caret' from the note or the block that lost it changes nothing", async () => {
   const { host, dom, block, told } = await withBlock();
   host.caretEvent({ type: "move", caret: at(1, 1), selecting: false, scroll: false }); // typing in the note

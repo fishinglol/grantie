@@ -2,6 +2,14 @@
 
 _Last updated: 2026-10-05 (sync catch-up: one Drive listing). Earlier: 2026-10-05 (native table reverted). Earlier: 2026-10-05 (PDF dark theme tweaks, phone PDF links). Earlier: 2026-10-04 (PDF faster return). Earlier: 2026-10-04 (PDF dark theme). Earlier: 2026-10-04 (PDF last read page persistence). Earlier: 2026-10-04 (native interactive table widget); 2026-10-03 (mobile PDF phase 1); 2026-10-03 (PDF desktop viewer + updater v0.1.5); 2026-10-02 (updater + sidebar indent guides); 2026-09-28 (plugins coexistence); see `progress.md`)_
 
+## Session 2026-12-24: cursor inside plugin blocks, first-line tables, new logo (branch `fix/tables-cursor-logo`, not committed)
+- **Cursor Effects**: a block's caret scrolled out of the note was drawn over the title bar (`host.ts` `#inWindow` now clips to the note's scroller). In Chrome's engine, Enter in a Cards note left the cursor on the previous line (`blockCaret.ts`; WebKit did not have this one).
+- **Tables**: a GFM table on line 1 showed as raw text on open, because the cursor starts at 0 (`LiveEditor.tsx`). Table cells are now opaque, so Sheet's ruled lines stay behind them (Simple Table 1.7.1: update it from the Store to get it).
+- **Logo**: the user wants the stone-disc photo logo, only crisper (a flat vector redraw was rejected). Source is now `Logo/logo-1024.png` (the old art sharpened, plus grain); desktop icons regenerated with `tauri icon`. Mobile icons unchanged.
+- **Dock name**: `[[bin]] name = "Granite"` in `Cargo.toml` (a `tauri dev` run showed "desktop"). Stage Manager's blank icon was the missing `.app` bundle: the user saw the logo with a local release build (2026-12-24).
+- **Cards showing as raw text**: a cursor left in a block while its plugin was off now moves out when the plugin turns on.
+- **Not verified**: the real Mac app and the phone (`build:editor` not run).
+
 ## Session 2026-10-05 (night) — sync took 1+ minute to show the other device's edits (desktop <-> phone)
 User (Thai): after writing on one device, the other (app opened fresh, or already open) needed at least a minute to show it.
 - **Cause (from the code, NOT timed on the real Drive)**: `GoogleDriveProvider.listVault` walked the Drive folder tree breadth-first, **one `files.list` request per folder, one after another**. Every full sync does it (app start, coming to the foreground on the phone, every save, "Sync now", and the extra no-op full sync the first poll does after our own uploads show up in the change feed). The user's index has 172 files / 26 folders = ~29 serial round trips per full sync, and a phone save + the desktop's catch-up = several full syncs back to back. The 3 s poll itself was fine (one cheap `changes` request).

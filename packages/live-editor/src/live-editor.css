@@ -101,6 +101,8 @@
 }
 .live-editor .cm-bullet { color: var(--accent); display: inline-block; width: 1em; text-indent: 0; }
 .live-editor .cm-li { padding-left: 1.25em; text-indent: -1.25em; }
+.live-editor .cm-num { color: var(--accent); display: inline-block; box-sizing: border-box; min-width: 1.75em; padding-left: 0.3em; text-indent: 0; }
+.live-editor .cm-li-num { padding-left: 2em; text-indent: -2em; }
 
 /* Blocks */
 .live-editor .cm-quote { border-left: 3px solid var(--accent); padding-left: 14px; color: var(--text-dim); }
@@ -220,7 +222,7 @@
 
 /* Tables */
 .live-editor .cm-table-wrap { overflow-x: auto; margin: 8px 0; cursor: text; }
-.live-editor .cm-table { border-collapse: collapse; font-size: 0.95em; }
+.live-editor .cm-table { border-collapse: collapse; font-size: 0.95em; background: var(--bg); }
 .live-editor .cm-table th,
 .live-editor .cm-table td { border: 1px solid var(--panel-hover); padding: 6px 12px; vertical-align: top; }
 .live-editor .cm-table th { background: var(--bg); color: var(--h); font-weight: 700; }

@@ -229,7 +229,7 @@ const CSS = `
 * { box-sizing: border-box; }
 body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text, #e6e9f0); }
 .wrap { padding: 2px 0 4px; overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; }
+table { border-collapse: collapse; width: 100%; background: var(--bg, transparent); }
 td { padding: 0; border: 1px solid var(--line); vertical-align: top; position: relative; }
 td.hd { background: color-mix(in srgb, var(--text, #e6e9f0) 7%, transparent); }
 textarea { display: block; width: 100%; min-width: 96px; margin: 0; padding: 6px 10px; border: 0; background: transparent; color: inherit; font: inherit; resize: none; overflow: hidden; outline: none; }

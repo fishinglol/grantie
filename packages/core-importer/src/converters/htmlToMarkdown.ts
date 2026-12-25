@@ -84,7 +84,7 @@ export function htmlToMarkdown(html: string): HtmlConversionResult {
       let cellMatch: RegExpExecArray | null;
       while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
         // Strip inner tags and decode
-        const cellText = decodeHtmlEntities((cellMatch[1] ?? "").replace(/<[^>]+>/g, " ")).trim();
+        const cellText = decodeHtmlEntities((cellMatch[1] ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
         cells.push(cellText.replace(/\|/g, "\\|"));
       }
       if (cells.length > 0) {
