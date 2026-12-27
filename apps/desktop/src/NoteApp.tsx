@@ -3,7 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { readFile } from "@tauri-apps/plugin-fs";
-import { basename, buildPdfLink, dirname, embedImage, join, moveFolder, noteTitle, NoteRepository, parsePdfLink, relocateLinks, renamedNoteFile, retargetNoteRefs, toPosix, windowsSafe, type PdfLinkTarget, type PdfSelection } from "@granite/core-notes";
+import { basename, buildPdfLink, byName, dirname, embedImage, join, moveFolder, noteTitle, NoteRepository, parsePdfLink, relocateLinks, renamedNoteFile, retargetNoteRefs, toPosix, windowsSafe, type PdfLinkTarget, type PdfSelection } from "@granite/core-notes";
 import { GoogleDriveProvider, VaultSync, merge3, type GoogleSession, type PendingDeletion, type SyncResult } from "@granite/core-cloud";
 
 import { REMOTE_FOLDER_NAME, SYNC_BACKGROUND_INTERVAL_MS, SYNC_INTERVAL_MS } from "./config";
@@ -197,8 +197,8 @@ export default function NoteApp({
       await walk(vaultDirectory, "", false);
       // Only when something differs: a new Map every sync would make the editor redraw the whole note (a flicker) for nothing.
       const same = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((x, i) => x === b[i]);
-      setVaultFiles((prev) => (same(prev, files.sort()) ? prev : files));
-      setVaultFolders((prev) => (same(prev, folders.sort()) ? prev : folders));
+      setVaultFiles((prev) => (same(prev, files.sort(byName)) ? prev : files));
+      setVaultFolders((prev) => (same(prev, folders.sort(byName)) ? prev : folders));
       if (!startedClosed.current) {
         startedClosed.current = true;
         setCollapsed(new Set(folders));

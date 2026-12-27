@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { Directory, Paths } from 'expo-file-system';
-import { IMAGE_FILE, join } from '@granite/core-notes';
+import { byName, IMAGE_FILE, join } from '@granite/core-notes';
 import type { VaultFileSystem } from '@granite/core-cloud';
 
 /**
@@ -77,5 +77,5 @@ export async function scanVault(fs: VaultFileSystem): Promise<VaultScan> {
   }
 
   await walk(VAULT_DIR, '', false);
-  return { notes: notes.sort(), folders: folders.sort(), images };
+  return { notes: notes.sort(byName), folders: folders.sort(byName), images };
 }
