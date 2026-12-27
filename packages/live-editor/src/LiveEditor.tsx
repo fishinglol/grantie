@@ -29,6 +29,7 @@ import {
 } from "@codemirror/view";
 import katex from "katex";
 import { dirname, IMAGE_FILE, join, normalize, toggleFormat, type InlineFormat } from "@granite/core-notes";
+import { htmlToMarkdown } from "@granite/core-importer/html";
 import { findMath, type MathSpan } from "./math.ts";
 import { openImageViewer } from "./imageViewer";
 import NoteTitle from "./NoteTitle";
@@ -467,6 +468,13 @@ function insertPluginText(view: EditorView, from: number, to: number, text: stri
   view.dispatch({ changes: { from, to, insert }, selection: { anchor }, scrollIntoView: true, userEvent: "input.plugin" });
 }
 
+/** Markdown for pasted web content that holds a table of two or more columns, else null (plain paste). */
+function tableFromHtml(html: string): string | null {
+  if (!/<table[\s>]/i.test(html)) return null;
+  const { markdown } = htmlToMarkdown(html);
+  return /^\|.*\|.*\|$/m.test(markdown) ? markdown : null;
+}
+
 /**
  * Plugin input hooks: typing a trigger (`//`) alone on an empty line, and pasting text that has tabs in it (rows
  * copied from a spreadsheet). The plugin answers asynchronously; until it does, the typed / pasted text is held back,
@@ -493,13 +501,19 @@ function pluginInput(getBlocks: () => BlockRenderer | null) {
       paste(event, view) {
         const blocks = getBlocks();
         const text = event.clipboardData?.getData("text/plain") ?? "";
-        if (!blocks?.hasPasteHook?.() || !blocks.runInput || !text.includes("\t") || view.state.facet(readingFacet)) return false;
         const { from, to } = view.state.selection.main;
-        if (inCodeBlock(view.state, from)) return false;
-        event.preventDefault();
+        if (view.state.facet(readingFacet) || inCodeBlock(view.state, from)) return false;
         const html = event.clipboardData?.getData("text/html") ?? "";
+        const table = tableFromHtml(html);
+        if (!blocks?.hasPasteHook?.() || !blocks.runInput || !text.includes("\t")) {
+          if (table === null) return false;
+          event.preventDefault();
+          insertPluginText(view, from, to, table);
+          return true;
+        }
+        event.preventDefault();
         void blocks.runInput("paste", { text, html }).then((out) => {
-          if (out !== null) return insertPluginText(view, from, to, out);
+          if ((out ?? table) !== null) return insertPluginText(view, from, to, (out ?? table)!);
           const end = Math.min(to, view.state.doc.length);
           view.dispatch({ changes: { from: Math.min(from, end), to: end, insert: text }, selection: { anchor: Math.min(from, end) + text.length }, userEvent: "input.paste" });
         });
@@ -820,6 +834,16 @@ function fenceRanges(doc: Text, pos: number) {
     return { whole: { from: open.from, to: close.to }, inner, empty };
   }
   return null;
+}
+
+/** Where the plugin block around the cursor starts, or null when the cursor is not inside one. */
+function blockAroundCursor(state: EditorState, langs: string[]): number | null {
+  const head = state.selection.main.head;
+  let node: ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]> | null = syntaxTree(state).resolveInner(head, -1);
+  while (node && node.name !== "FencedCode") node = node.parent;
+  const info = node?.getChild("CodeInfo");
+  if (!node || !info || node.getChildren("CodeMark").length < 2 || head <= node.from || head >= node.to) return null;
+  return langs.includes(state.sliceDoc(info.from, info.to).trim().split(/\s+/)[0]!) ? node.from : null;
 }
 
 /**
@@ -1200,12 +1224,13 @@ function buildDecorations(state: EditorState, ctx: PreviewContext): DecorationSe
   for (const t of tables) {
     // Raw while the cursor is inside the table. The very end of the last row doesn't count, so a
     // freshly pasted table (cursor left right after it) shows rendered, and typing a new last row keeps it live.
-    const editing = ranges.some((r) => r.from < t.to && (r.to > t.from || r.from === t.from));
+    // A note opens with the cursor at 0, so that position alone must not turn a table on the first line into text.
+    const editing = ranges.some((r) => r.from < t.to && (r.to > t.from || (r.from === t.from && t.from > 0)));
     if (editing) {
       for (let n = t.first; n <= t.last; n++) out.push(lineDeco("cm-table-line").range(doc.line(n).from));
     } else {
       out.push(
-        Decoration.replace({ widget: new TableWidget(doc.sliceString(t.from, t.to), t.from), block: true }).range(t.from, t.to),
+        Decoration.replace({ widget: new TableWidget(doc.sliceString(t.from, t.to), t.from + 1), block: true }).range(t.from, t.to),
       );
     }
     if (t.ruleLine != null) {
@@ -1323,7 +1348,9 @@ function buildDecorations(state: EditorState, ctx: PreviewContext): DecorationSe
           if (/^[-*+]$/.test(text) && !touches(node.from, node.to)) {
             out.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
           }
-          if (node.from === doc.lineAt(node.from).from) out.push(lineDeco("cm-li").range(node.from));
+          const ordered = /^\d/.test(text);
+          if (ordered) out.push(markDeco("cm-num").range(node.from, node.to));
+          if (node.from === doc.lineAt(node.from).from) out.push(lineDeco(ordered ? "cm-li-num" : "cm-li").range(node.from));
           return;
         }
         case "Blockquote": {
@@ -1765,7 +1792,17 @@ export default function LiveEditor({ ref, title, readOnly = false, value, embeds
 
   // A plugin started or stopped drawing a kind of block.
   useEffect(() => {
-    const redraw = () => views.current.forEach(({ view }) => view.dispatch({ effects: refresh.of(null) }));
+    let known: string[] = [];
+    const redraw = () => {
+      const langs = blocks?.langs() ?? [];
+      const added = langs.filter((lang) => !known.includes(lang));
+      known = langs;
+      views.current.forEach(({ view }) => {
+        // A cursor left inside a block's text (put there while its plugin was off) would keep it from being drawn.
+        const start = blockAroundCursor(view.state, added);
+        view.dispatch({ effects: refresh.of(null), ...(start === null ? {} : { selection: { anchor: start } }) });
+      });
+    };
     redraw();
     return blocks?.subscribe(redraw);
   }, [blocks]);

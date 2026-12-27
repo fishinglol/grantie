@@ -27,6 +27,18 @@ export const BLOCK_CARET_SCRIPT = String.raw`
       range.collapse(false);
       var rc = range.getClientRects()[0];
       if (!rc) {
+        // An empty line (just after Enter) gives a collapsed range no rectangle; what the caret sits before (a newline
+        // character in a pre-wrap field, or a <br>) has one.
+        var node = range.startContainer, at = range.startOffset;
+        if (node.nodeType === 3 && at < node.length) {
+          range.setEnd(node, at + 1);
+          rc = range.getClientRects()[0];
+        } else if (node.nodeType === 1 && node.childNodes[at] && node.childNodes[at].getBoundingClientRect) {
+          var nr = node.childNodes[at].getBoundingClientRect();
+          if (nr.height) rc = nr;
+        }
+      }
+      if (!rc) {
         var box = el.getBoundingClientRect(), cs = getComputedStyle(el);
         var lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 16) * 1.3;
         rc = { left: box.left + (parseFloat(cs.paddingLeft) || 0), top: box.top + (parseFloat(cs.paddingTop) || 0), height: lh };

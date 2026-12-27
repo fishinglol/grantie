@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { noteTitle, renamedNoteFile, windowsSafe } from "../src/noteName.ts";
+import { byName, noteTitle, renamedNoteFile, windowsSafe } from "../src/noteName.ts";
 
 test("noteTitle hides the extension", () => {
   assert.equal(noteTitle("Community.md"), "Community");
@@ -39,4 +39,8 @@ test("windowsSafe: names Windows can't create get changed, everything else is le
 test("renaming a note to a reserved Windows name gives a name that works", () => {
   assert.equal(renamedNoteFile("old.md", "CON"), "_CON.md");
   assert.equal(renamedNoteFile("old.md", "Plan."), "Plan.md");
+});
+
+test("names are listed with numbers in order", () => {
+  assert.deepEqual(["Ch1", "Ch10", "Ch2", "class", "Book"].sort(byName), ["Book", "Ch1", "Ch2", "Ch10", "class"]);
 });

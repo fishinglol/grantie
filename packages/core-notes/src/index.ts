@@ -10,7 +10,7 @@ export { buildPdfLink, parsePdfLink, pdfBacklinks } from "./pdfLink.ts";
 export type { PdfBacklink, PdfLinkTarget, PdfSelection } from "./pdfLink.ts";
 export { extractPageText } from "./pdfText.ts";
 export type { TextItem, PdfLine, PdfParagraph, PdfPageText } from "./pdfText.ts";
-export { noteTitle, renamedNoteFile, windowsSafe } from "./noteName.ts";
+export { byName, noteTitle, renamedNoteFile, windowsSafe } from "./noteName.ts";
 export { toggleFormat } from "./formatMarkdown.ts";
 export type { FormatEdit, InlineFormat } from "./formatMarkdown.ts";
 export type { FolderFs } from "./folders.ts";

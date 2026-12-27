@@ -597,7 +597,11 @@ export class PluginHost {
   #inWindow<E extends CaretEvent>(block: BlockFrame, event: E): E {
     if (!event.caret) return event;
     const r = block.frame.getBoundingClientRect();
-    return { ...event, caret: { ...event.caret, x: event.caret.x + r.left, y: event.caret.y + r.top } };
+    const caret = { ...event.caret, x: event.caret.x + r.left, y: event.caret.y + r.top };
+    // The overlay draws over the whole window: a cell scrolled out of the note must not leave its cursor on the title bar.
+    const view = block.container.closest?.(".cm-scroller")?.getBoundingClientRect();
+    const middle = caret.y + caret.height / 2;
+    return { ...event, caret: view && (middle < view.top || middle > view.bottom) ? null : caret };
   }
 
   /** The note (or anything else) scrolled: a block's caret moved on screen with its frame. */
